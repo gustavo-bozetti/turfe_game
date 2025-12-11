@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado da Corrida</title>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+
+        #video-fundo {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            z-index: -1;
+            object-fit: cover;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-bottom: 50px;
+            text-shadow: 2px 2px 4px #000;
+            animation: aparecer 1s ease-out;
+        }
+
+        .podio {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            height: 400px;
+            padding-bottom: 20px;
+        }
+
+        .lugar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            width: 140px;
+            text-align: center;
+        }
+
+        .nome-cavalo {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 18px;
+            opacity: 0; 
+        }
+
+        .barra {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            font-weight: bold;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            height: 0; 
+        }
+
+        .primeiro .barra {
+            background: #FFD700; 
+            color: #5c4d00;
+            animation: subirPrimeiro 0.8s ease-out 0.5s forwards;
+        }
+        .primeiro .nome-cavalo {
+            animation: aparecer 0.5s ease-out 0.5s forwards;
+        }
+
+        
+        .segundo .barra {
+            background: #C0C0C0; 
+            color: #444;
+            animation: subirSegundo 0.8s ease-out 0.2s forwards;
+        }
+        .segundo .nome-cavalo {
+            animation: aparecer 0.5s ease-out 0.2s forwards;
+        }
+
+        .terceiro .barra {
+            background: #CD7F32; 
+            color: #523100;
+            animation: subirTerceiro 0.8s ease-out 0.8s forwards;
+        }
+        .terceiro .nome-cavalo {
+            animation: aparecer 0.5s ease-out 0.8s forwards;
+        }
+
+        .btn-voltar {
+            margin-top: 40px;
+            padding: 15px 30px;
+            font-size: 20px;
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            opacity: 0;
+            animation: aparecer 1s ease-out 1.5s forwards;
+        }
+
+        .btn-voltar:hover {
+            background-color: #b71c1c;
+        }
+
+      
+        @keyframes subirPrimeiro {
+            to { height: 220px; }
+        }
+
+        @keyframes subirSegundo {
+            to { height: 150px; }
+        }
+
+        @keyframes subirTerceiro {
+            to { height: 100px; }
+        }
+
+        @keyframes aparecer {
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <video id="video-fundo" autoplay muted loop>
+        <source src="../podio.mp4" type="video/mp4">
+    </video>
+
+    <div class="container">
+        <h1>Resultado Final</h1>
+
+        <div class="podio">
+            <div class="lugar segundo">
+                <div class="nome-cavalo" id="txt-segundo">-</div>
+                <div class="barra">2º</div>
+            </div>
+
+            <div class="lugar primeiro">
+                <div class="nome-cavalo" id="txt-campeao">-</div>
+                <div class="barra">1º</div>
+            </div>
+
+            <div class="lugar terceiro">
+                <div class="nome-cavalo" id="txt-terceiro">-</div>
+                <div class="barra">3º</div>
+            </div>
+        </div>
+
+        <button class="btn-voltar" onclick="voltar()">Correr Novamente</button>
+    </div>
+
+    <script>
+        function voltar() {
+            window.location.href = '../index.html';
+        }
+
+        var idCampeao = sessionStorage.getItem('CAMPEAO');
+        var idSegundo = sessionStorage.getItem('SEGUNDO');
+        var idTerceiro = sessionStorage.getItem('TERCEIRO');
+
+        var divCampeao = document.getElementById('txt-campeao');
+        var divSegundo = document.getElementById('txt-segundo');
+        var divTerceiro = document.getElementById('txt-terceiro');
+
+        if (idCampeao) {
+            divCampeao.innerText = "Cavalo " + idCampeao;
+        }
+        
+        if (idSegundo) {
+            divSegundo.innerText = "Cavalo " + idSegundo;
+        }
+
+        if (idTerceiro) {
+            divTerceiro.innerText = "Cavalo " + idTerceiro;
+        }
+    </script>
+
+</body>
+</html>

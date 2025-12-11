@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPTurfe - Palpite</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Lato:wght@300;400;700;900&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            font-family: 'Lato', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('../background.webp'); 
+            background-size: cover;
+            background-position: center;
+        }
+
+        .logo-box {
+            border: 2px solid white;
+            padding: 5px 15px;
+            margin-bottom: 10px;
+        }
+        .logo-text {
+            color: white;
+            font-family: 'Amatic SC', cursive; 
+            font-size: 40px;
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+
+        .header-title {
+            color: white;
+            font-size: 42px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .header-subtitle {
+            color: #ccc;
+            font-size: 18px;
+            font-weight: 300;
+            margin-bottom: 25px;
+        }
+
+        .bet-container {
+            background-color: rgba(12, 20, 35, 0.95); 
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border: 2px solid #d4af37; 
+            box-shadow: 0 0 0 4px rgba(12, 20, 35, 0.5), 0 20px 50px rgba(0,0,0,0.8); 
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+        }
+
+        .bet-container::after {
+            content: '';
+            position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            pointer-events: none;
+        }
+
+        label {
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+            display: block;
+            text-align: left;
+        }
+
+        .diff-toggle-group {
+            display: flex;
+            background: white;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 45px;
+        }
+
+        .diff-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-family: 'Lato', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .diff-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .diff-btn.active {
+            background-color: #d4af37; 
+            color: #1a1a1a;
+            font-weight: 900;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .horse-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .horse-list::-webkit-scrollbar { width: 5px; }
+        .horse-list::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 10px; }
+
+        .horse-row {
+            background: white;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 5px solid transparent;
+        }
+
+        .horse-row:hover {
+            background-color: #f9f9f9;
+        }
+
+        .horse-row.selected {
+            border-left: 5px solid #d4af37;
+            background-color: #fff8e1;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .horse-info-left {
+            font-weight: 400;
+            color: #555;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .horse-info-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 900;
+            color: #1a1a1a;
+            font-size: 16px;
+            text-transform: uppercase;
+        }
+
+        .jockey-icon {
+            width: 30px;
+            height: 30px;
+            background-color: #ddd;
+            border-radius: 50%;
+            border: 2px solid #ccc;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .confirm-btn {
+            background: linear-gradient(to bottom, #cfae44, #a38218);
+            border: 1px solid #ffeeb0;
+            color: white;
+            font-family: 'Lato', sans-serif;
+            font-weight: 900;
+            font-size: 18px;
+            padding: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 0 #7a6010, 0 10px 10px rgba(0,0,0,0.3);
+            margin-top: 20px;
+            transition: all 0.1s;
+        }
+
+        .confirm-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #7a6010;
+        }
+
+        .confirm-btn:disabled {
+            background: #555;
+            box-shadow: none;
+            border-color: #666;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="logo-box">
+        <div class="logo-text">SPTURFE</div>
+    </div>
+
+    <h1 class="header-title">QUAL O SEU PALPITE?</h1>
+    <div class="header-subtitle">Escolha a Dificuldade e seu Campeão</div>
+
+    <div class="bet-container">
+        
+        <label>DIFICULDADE:</label>
+        <div class="diff-toggle-group">
+            <button class="diff-btn active" id="btn-facil" onclick="setDifficulty('FACIL', this)">FÁCIL</button>
+            <button class="diff-btn" id="btn-normal" onclick="setDifficulty('NORMAL', this)">NORMAL</button>
+            <button class="diff-btn" id="btn-dificil" onclick="setDifficulty('DIFICIL', this)">DIFÍCIL</button>
+        </div>
+
+        <label>MEU CAVALO VENCEDOR:</label>
+        <div class="horse-list" id="listaCavalos"></div>
+
+        <button id="btnConfirmar" class="confirm-btn" onclick="confirmarAposta()" disabled>CONFIRMAR</button>
+
+    </div>
+
+    <script>
+        var cavalosData = [
+            { id: 1, nome: "Trovão", odd: "Favorito", img: '../sprint/sprint-1.png' },
+            { id: 2, nome: "Relâmpago", odd: "Médio", img: '../sprint/sprint-2.png' },
+            { id: 3, nome: "Cometa", odd: "Azarão", img: '../sprint/sprint-3.png' },
+            { id: 4, nome: "Pé de Pano", odd: "Impossível", img: '../sprint/sprint-1.png' } 
+        ];
+
+        var dificuldadeSelecionada = 'FACIL';
+        var cavaloSelecionadoID = null;
+
+        function init() {
+            renderizarLista(2);
+        }
+
+        function renderizarLista(quantidade) {
+            var lista = document.getElementById('listaCavalos');
+            var html = '';
+            
+            for (var i = 0; i < quantidade; i++) {
+                var c = cavalosData[i];
+                var rowClass = 'horse-row';
+                if (c.id === cavaloSelecionadoID) {
+                    rowClass += ' selected';
+                }
+
+                html += '<div class="' + rowClass + '" id="horse-row-' + c.id + '" onclick="selecionarCavalo(' + c.id + ')">';
+                html += '<div class="horse-info-left">' + c.odd + '</div>';
+                html += '<div class="horse-info-right">';
+                html += '<span>CAVALO ' + c.id + '</span>';
+                
+                var styleIcon = 'background-image: url(\'' + c.img + '\'); background-position: center top; background-size: 200%;';
+                html += '<div class="jockey-icon" style="' + styleIcon + '"></div>';
+                
+                html += '</div>';
+                html += '</div>';
+            }
+
+            lista.innerHTML = html;
+        }
+
+        function setDifficulty(nivel, btn) {
+            dificuldadeSelecionada = nivel;
+            cavaloSelecionadoID = null;
+
+            var botoes = document.getElementsByClassName('diff-btn');
+            for (var i = 0; i < botoes.length; i++) {
+                botoes[i].className = 'diff-btn';
+            }
+            btn.className = 'diff-btn active';
+            
+            var qtd = 2;
+            if (nivel === 'NORMAL') {
+                qtd = 3;
+            } else if (nivel === 'DIFICIL') {
+                qtd = 4;
+            }
+
+            renderizarLista(qtd);
+            checarValidacao();
+        }
+
+        function selecionarCavalo(id) {
+            cavaloSelecionadoID = id;
+            
+            var qtd = 2;
+            if (dificuldadeSelecionada === 'NORMAL') qtd = 3;
+            if (dificuldadeSelecionada === 'DIFICIL') qtd = 4;
+
+            renderizarLista(qtd);
+            checarValidacao();
+        }
+
+        function checarValidacao() {
+            var btn = document.getElementById('btnConfirmar');
+            if (dificuldadeSelecionada && cavaloSelecionadoID) {
+                btn.removeAttribute('disabled');
+            } else {
+                btn.setAttribute('disabled', 'true');
+            }
+        }
+
+        function confirmarAposta() {
+            sessionStorage.setItem('BET_DIFFICULTY', dificuldadeSelecionada);
+            sessionStorage.setItem('BET_HORSE_ID', cavaloSelecionadoID);
+
+            var btn = document.getElementById('btnConfirmar');
+            btn.innerText = "APOSTADO!";
+            
+            setTimeout(function() {
+                window.location.href = '../simulador.html'; 
+            }, 500);
+        }
+
+        init();
+    </script>
+</body>
+</html>

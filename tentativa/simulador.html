@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turfe JS - Corrida</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Lato:wght@300;400;700&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            font-family: 'Lato', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #game_container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background-color: rgb(125, 104, 96);
+        }
+
+        #bg_unico {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-repeat: repeat-x;
+            background-position: 0 bottom;
+            background-size: auto 100%;
+            z-index: 0;
+            opacity: 0.8;
+        }
+
+        .cavalo-container {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            z-index: 10;
+        }
+
+        .cavalo-img {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            filter: drop-shadow(5px 5px 5px rgba(0, 0, 0, 0.3));
+            pointer-events: none;
+        }
+
+        .numero-cavalo {
+            position: absolute;
+            top: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 10px;
+            font-family: 'Amatic SC', cursive;
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            border-radius: 4px;
+            z-index: 1000;
+            white-space: nowrap;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        #ui {
+            position: absolute;
+            top: 2vh;
+            right: 2vh;
+            z-index: 300;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.6) 100%);
+            padding: 2vh;
+            border-radius: 1vh;
+            color: #fff;
+            border: none;
+            outline: 0.4vh solid rgb(195, 155, 10);
+            text-align: center;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 300px;
+            backdrop-filter: blur(5px);
+        }
+
+        #ui h2 {
+            margin: 0 0 2vh 0;
+            font-family: 'Amatic SC', cursive;
+            font-size: 5vh;
+            font-weight: 700;
+            border-bottom: 2px solid rgb(195, 155, 10);
+            color: rgb(228, 217, 184);
+        }
+
+        #top_timer {
+            position: absolute;
+            top: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 400;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 1vh 4vh;
+            border-radius: 1vh;
+            color: #fff;
+            font-family: 'Amatic SC', cursive;
+            font-size: 8vh;
+            font-weight: bold;
+            display: none;
+            outline: 0.4vh solid rgb(195, 155, 10);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            min-width: 150px;
+        }
+
+        .log-entry {
+            font-size: 14px;
+            margin-bottom: 4px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 2px;
+        }
+
+        #overlay_cronometro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-family: 'Amatic SC', cursive;
+            font-size: 20vh;
+            font-weight: bold;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.1s ease-in-out;
+        }
+    </style>
+</head>
+
+<body>
+    
+    <div id="overlay_cronometro"></div>
+
+    <div id="game_container">
+    </div>
+
+    <script>
+        var mapaIndex = 0;
+        var QTD_CAVALOS = 2;
+        var apostaCavaloId = 1;
+        var apostaDificuldade = 'FACIL';
+
+        var game_container = document.getElementById('game_container');
+        var GAME_WIDTH = game_container.offsetWidth;
+
+        var listarmapas = [{
+            nome: 'Mundo antigo',
+            imagem: './cenario/background.png',
+            voltas: 12
+        }];
+
+        var MAX_VOLTAS = 12;
+
+        var cavalos = [];
+        var corridaAndando = false;
+        var loopId;
+        var bgPos = 0;
+        var velocidadeMundo = 20;
+        var intervaloVisualLog = null;
+        var tempoInicioCorrida = 0;
+        var multiplicadorGlobal = 0;
+
+        function lerSessao() {
+            var diff = sessionStorage.getItem('BET_DIFFICULTY');
+            var betId = sessionStorage.getItem('BET_HORSE_ID');
+
+            if (diff) {
+                apostaDificuldade = diff;
+                if (diff === 'NORMAL') QTD_CAVALOS = 3;
+                else if (diff === 'DIFICIL') QTD_CAVALOS = 4;
+                else QTD_CAVALOS = 2;
+            }
+
+            if (betId) {
+                apostaCavaloId = parseInt(betId);
+            }
+        }
+
+        function setup() {
+            lerSessao();
+
+            if (listarmapas[mapaIndex]) {
+                MAX_VOLTAS = listarmapas[mapaIndex].voltas;
+            }
+
+            var htmlContent = '';
+            htmlContent += '<div id="bg_unico" style="background-image: url(\'' + listarmapas[mapaIndex].imagem + '\')"></div>';
+            htmlContent += '<div id="top_timer">0.00s</div>';
+            htmlContent += '<div id="ui" style="display: none;">';
+            htmlContent += '<div id="mensagem">Pronto?</div><br><h3>Resultados por Volta</h3><div id="conteudo_logs">Aguardando início...</div>';
+            htmlContent += '</div>';
+
+            var framesCavalo = [
+                './sprint/sprint-1.png',
+                './sprint/sprint-2.png',
+                './sprint/sprint-3.png'
+            ];
+
+            for (var i = 0; i < QTD_CAVALOS; i++) {
+                var numero = i + 1;
+                var labelTexto = "CAVALO " + numero;
+
+                if (numero === apostaCavaloId) {
+                    labelTexto += " (SEU)";
+                }
+
+                htmlContent += '<div id="cavalo-' + i + '" class="cavalo-container">';
+                htmlContent += '<div class="numero-cavalo" style="background: ">' + labelTexto + '</div>';
+                htmlContent += '<img id="img-cavalo-' + i + '" class="cavalo-img" src="' + framesCavalo[0] + '">';
+                htmlContent += '</div>';
+            }
+
+            game_container.innerHTML = htmlContent;
+
+            cavalos = [];
+            for (var i = 0; i < QTD_CAVALOS; i++) {
+                var c = criarCavalo(i + 1, i);
+                cavalos.push(c);
+            }
+
+            prepararLargada();
+        }
+
+        function criarCavalo(numero, indiceVisual) {
+            var el = document.getElementById('cavalo-' + indiceVisual);
+            var imgEl = document.getElementById('img-cavalo-' + indiceVisual);
+
+            var alturaUtil = 100;
+            var margemTopo = 200;
+            var step = alturaUtil / QTD_CAVALOS;
+            var variacaoRaia = (Math.random() * 6) - 3;
+            var posY = margemTopo + (indiceVisual * step) + variacaoRaia;
+            var fatorProfundidade = (posY - margemTopo) / alturaUtil;
+
+            var cavalo = {
+                id: numero,
+                numero: numero,
+                x: 50 + (Math.random() * 20),
+                y: posY,
+                velocidadeAtual: velocidadeMundo,
+                velocidadeAlvo: velocidadeMundo,
+                finalizou: false,
+                frameIndex: 0,
+                intervaloAnimacao: null,
+                escala: 0.8 + (fatorProfundidade * 0.3),
+                oscilacaoY: 0,
+                tempoOscilacao: Math.random() * 10,
+                elemento: el,
+                imagemElemento: imgEl,
+                tempoAcumulado: 0.0,
+                historicoVoltas: [],
+                frames: [
+                    './sprint/sprint-1.png',
+                    './sprint/sprint-2.png',
+                    './sprint/sprint-3.png'
+                ]
+            };
+
+            el.style.zIndex = Math.floor(posY);
+            updateCavaloVisual(cavalo);
+            return cavalo;
+        }
+
+        function updateCavaloVisual(c) {
+            var diff = (c.velocidadeAtual - velocidadeMundo) * multiplicadorGlobal;
+            var angulo = diff * 3;
+            var pulo = Math.sin(c.tempoOscilacao) * 7;
+
+            c.elemento.style.transform =
+                'translate(' + c.x + 'px, ' + (c.y + pulo) + 'px) ' +
+                'scale(' + c.escala + ') ' +
+                'rotate(' + angulo + 'deg)';
+
+            c.tempoOscilacao += (0.8 * multiplicadorGlobal);
+        }
+
+        function iniciarAnimacaoCavalo(c) {
+            if (c.intervaloAnimacao) return;
+            var fps = 24;
+            c.intervaloAnimacao = setInterval(function () {
+                c.imagemElemento.src = c.frames[c.frameIndex];
+                c.frameIndex++;
+                if (c.frameIndex >= c.frames.length) c.frameIndex = 0;
+            }, 1000 / fps);
+        }
+
+        function pararAnimacaoCavalo(c) {
+            if (c.intervaloAnimacao) {
+                clearInterval(c.intervaloAnimacao);
+                c.intervaloAnimacao = null;
+            }
+        }
+
+        function correrCavalo(c) {
+            if (c.finalizou) return false;
+
+            var inercia = 0.03;
+            c.velocidadeAtual += (c.velocidadeAlvo - c.velocidadeAtual) * inercia;
+
+            var vCavaloReal = c.velocidadeAtual * multiplicadorGlobal;
+            var vMundoReal = velocidadeMundo * multiplicadorGlobal;
+
+            var deslocamento = vCavaloReal - vMundoReal;
+            c.x += deslocamento;
+
+            updateCavaloVisual(c);
+
+            if (c.x >= GAME_WIDTH - 435) {
+                c.finalizou = true;
+                return true;
+            }
+            return false;
+        }
+
+        function resetarCavalo(c) {
+            pararAnimacaoCavalo(c);
+            c.x = 50 + (Math.random() * 20);
+            c.velocidadeAtual = velocidadeMundo;
+            c.velocidadeAlvo = velocidadeMundo;
+            c.finalizou = false;
+            c.frameIndex = 0;
+            c.imagemElemento.src = c.frames[0];
+            c.tempoAcumulado = 0;
+            c.historicoVoltas = [];
+            updateCavaloVisual(c);
+        }
+
+        function preCalcularCorrida() {
+            var menorTempoTotal = 9999;
+            var piorTempoTotal = 0;
+
+            var tempoMinimo = 3.0;
+            var variacao = 1.5;
+
+            for (var i = 0; i < cavalos.length; i++) {
+                var c = cavalos[i];
+                c.tempoAcumulado = 0;
+                c.historicoVoltas = [];
+
+                for (var v = 0; v < MAX_VOLTAS; v++) {
+                    var tempoVolta = 0;
+                    var t1 = (Math.random() * variacao) + tempoMinimo;
+                    var t2 = (Math.random() * variacao) + tempoMinimo;
+
+                    if (c.numero == 1) {
+                        var menor = (t1 < t2) ? t1 : t2;
+                        tempoVolta = menor + 0.35; 
+
+                    } else if (c.numer == 2) {
+                        tempoVolta = t1;
+
+                    } else if (c.numero == 3) {
+                        var maior = (t1 > t2) ? t1 : t2;
+                        tempoVolta = maior - 0.05;
+
+                    } else {
+                        var maior = (t1 > t2) ? t1 : t2;
+                        tempoVolta = maior - 0.03;
+                    }
+                  
+                    if (tempoVolta < 2.5) tempoVolta = 2.5;
+
+                    var tempoFormatado = parseFloat(tempoVolta.toFixed(1));
+                    c.tempoAcumulado += tempoFormatado;
+                    c.historicoVoltas.push(tempoFormatado);
+                }
+
+                if (c.tempoAcumulado < menorTempoTotal) menorTempoTotal = c.tempoAcumulado;
+                if (c.tempoAcumulado > piorTempoTotal) piorTempoTotal = c.tempoAcumulado;
+            }
+           
+            for (var i = 0; i < cavalos.length; i++) {
+                var c = cavalos[i];
+                var fatorDesempenho = 0;
+
+                if (piorTempoTotal !== menorTempoTotal) {
+                    fatorDesempenho = (piorTempoTotal - c.tempoAcumulado) / (piorTempoTotal - menorTempoTotal);
+                } else {
+                    fatorDesempenho = 0.5;
+                }
+
+                c.velocidadeAlvo = velocidadeMundo + 0.20 + (fatorDesempenho * 0.9);
+            }
+        }
+
+        function iniciarExibicaoLogs() {
+            var conteudo_logs = document.getElementById('conteudo_logs');
+            var ui = document.getElementById('ui');
+            conteudo_logs.innerHTML = "";
+            var voltaExibida = 0;
+
+            intervaloVisualLog = setInterval(function () {
+                if (voltaExibida >= MAX_VOLTAS) {
+                    clearInterval(intervaloVisualLog);
+                    return;
+                }
+
+                var htmlVolta = "<strong>--- Volta " + (voltaExibida + 1) + " ---</strong><br>";
+
+                for (var i = 0; i < cavalos.length; i++) {
+                    var c = cavalos[i];
+                    var tempo = c.historicoVoltas[voltaExibida];
+                    var somaAteAgora = 0;
+                    for (var k = 0; k <= voltaExibida; k++) somaAteAgora += c.historicoVoltas[k];
+
+                    htmlVolta += "Cavalo " + c.numero + ": " + tempo.toFixed(1) + "s (Total: " + somaAteAgora.toFixed(1) + "s)<br>";
+                }
+
+                conteudo_logs.innerHTML += "<div class='log-entry'>" + htmlVolta + "</div>";
+                ui.scrollTop = ui.scrollHeight;
+
+                voltaExibida++;
+            }, 600);
+        }
+
+        function updateFundo() {
+            var bg_unico = document.getElementById('bg_unico');
+            bgPos -= (velocidadeMundo * multiplicadorGlobal);
+            if (bg_unico) bg_unico.style.backgroundPositionX = bgPos + "px";
+        }
+
+        function gameLoop() {
+            if (!corridaAndando) return;
+
+            var agora = Date.now();
+            var diffTempo = agora - tempoInicioCorrida;
+
+            var top_timer = document.getElementById('top_timer');
+            if (top_timer) top_timer.innerText = (diffTempo / 1000).toFixed(2) + "s";
+
+            if (diffTempo < 3000) {
+                multiplicadorGlobal = diffTempo / 3000;
+            } else {
+                var liderX = 0;
+                for (var i = 0; i < cavalos.length; i++) {
+                    if (cavalos[i].x > liderX) liderX = cavalos[i].x;
+                }
+
+                if (liderX > GAME_WIDTH - 650) {
+                    var distanciaFim = GAME_WIDTH - liderX;
+                    var fatorFim = distanciaFim / 650;
+                    if (fatorFim > 1) fatorFim = 1;
+                    if (fatorFim < 0.4) fatorFim = 0.4;
+
+                    multiplicadorGlobal = fatorFim;
+                } else {
+                    multiplicadorGlobal = 1;
+                }
+            }
+
+            updateFundo();
+
+            var alguemChegou = false;
+            var campeaoVisual = null;
+
+            for (var i = 0; i < cavalos.length; i++) {
+                var c = cavalos[i];
+                var cruzou = correrCavalo(c);
+                if (cruzou && !alguemChegou) {
+                    alguemChegou = true;
+                    campeaoVisual = c;
+                }
+            }
+
+            if (alguemChegou) {
+                finalizarCorrida(campeaoVisual);
+            } else {
+                loopId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function finalizarCorrida(vencedorVisual) {
+            corridaAndando = false;
+            if (intervaloVisualLog) clearInterval(intervaloVisualLog);
+
+            for (var i = 0; i < cavalos.length; i++) {
+                pararAnimacaoCavalo(cavalos[i]);
+            }
+
+            var campeao = null;
+            var tempoCampeao = 99999;
+
+            for (var i = 0; i < cavalos.length; i++) {
+                if (cavalos[i].tempoAcumulado < tempoCampeao) {
+                    tempoCampeao = cavalos[i].tempoAcumulado;
+                    campeao = cavalos[i];
+                }
+            }
+
+            var vice = null;
+            var tempoVice = 99999;
+            for (var i = 0; i < cavalos.length; i++) {
+                if (cavalos[i] !== campeao) {
+                    if (cavalos[i].tempoAcumulado < tempoVice) {
+                        tempoVice = cavalos[i].tempoAcumulado;
+                        vice = cavalos[i];
+                    }
+                }
+            }
+
+            var terceiro = null;
+            var tempoTerceiro = 99999;
+            for (var i = 0; i < cavalos.length; i++) {
+                if (cavalos[i] !== campeao && (vice && cavalos[i] !== vice)) {
+                    if (cavalos[i].tempoAcumulado < tempoTerceiro) {
+                        tempoTerceiro = cavalos[i].tempoAcumulado;
+                        terceiro = cavalos[i];
+                    }
+                }
+            }
+
+            sessionStorage.CAMPEAO = campeao.id;
+            if (vice) sessionStorage.SEGUNDO = vice.id;
+            if (terceiro) sessionStorage.TERCEIRO = terceiro.id;
+
+            var msg = document.getElementById('mensagem');
+            var ui = document.getElementById('ui');
+        
+
+            var ganhou = (campeao.numero === apostaCavaloId);
+            var txtResultado = ganhou ? "VOCÊ GANHOU! " : "VOCÊ PERDEU! ";
+
+            msg.innerText = txtResultado + "VENCEDOR: #" + campeao.numero + " (" + campeao.tempoAcumulado.toFixed(1) + "s)";
+            msg.style.color = ganhou ? "#00ff00" : "#ff0000";
+
+            campeao.elemento.style.zIndex = 9999;
+            campeao.elemento.style.transform += " scale(1.2)";
+
+            var painel = document.getElementById('conteudo_logs');
+            painel.innerHTML += "<div class='log-entry' style='color:#ffd700; font-weight:bold; border-top:1px solid #ffd700; margin-top:10px;'>FIM DA CORRIDA</div>";
+            painel.innerHTML += "<div class='log-entry'>1º Lugar: Cavalo " + campeao.numero + "</div>";
+            if (vice) painel.innerHTML += "<div class='log-entry'>2º Lugar: Cavalo " + vice.numero + "</div>";
+            if (terceiro) painel.innerHTML += "<div class='log-entry'>3º Lugar: Cavalo " + terceiro.numero + "</div>";
+            
+            
+            setTimeout(function() {
+                window.location.href = './podio/index.html'; 
+            }, 500);
+        }
+
+        function prepararLargada() {
+            if (corridaAndando) return;
+            var precisaResetar = false;
+            for (var i = 0; i < cavalos.length; i++) {
+                if (cavalos[i].finalizou) {
+                    precisaResetar = true;
+                    break;
+                }
+            }
+
+            if (precisaResetar) {
+                resetarCorrida();
+                setTimeout(iniciarCronometro, 200);
+            } else {
+                iniciarCronometro();
+            }
+        }
+
+
+        function iniciarCronometro() {
+            var count = 3;
+            var overlay = document.getElementById('overlay_cronometro');
+
+            function piscar(texto) {
+                overlay.innerText = texto;
+                overlay.style.opacity = "1";
+                setTimeout(function() {
+                    overlay.style.opacity = "0"; 
+                }, 600);
+            }
+
+            piscar(count);
+
+            var countdownInterval = setInterval(function () {
+                count--;
+                if (count > 0) {
+                    piscar(count);
+                } else {
+                    clearInterval(countdownInterval);
+                    piscar("VAI!");
+                    setTimeout(function () {
+                        executarCorrida();
+                    }, 500);
+                }
+            }, 1000);
+        }
+
+        function executarCorrida() {
+            var mensagem = document.getElementById('mensagem');
+            var top_timer = document.getElementById('top_timer');
+
+            if (top_timer) {
+                top_timer.style.display = 'block';
+                top_timer.innerText = "0.00s";
+            }
+
+            preCalcularCorrida();
+            tempoInicioCorrida = Date.now();
+            multiplicadorGlobal = 0;
+            corridaAndando = true;
+            mensagem.innerText = "VAI!!!";
+            mensagem.style.color = "#ff4444";
+
+            for (var i = 0; i < cavalos.length; i++) {
+                iniciarAnimacaoCavalo(cavalos[i]);
+            }
+
+            iniciarExibicaoLogs();
+            gameLoop();
+        }
+
+        function resetarCorrida() {
+            var conteudo_logs = document.getElementById('conteudo_logs');
+            var top_timer = document.getElementById('top_timer');
+            var mensagem = document.getElementById('mensagem');
+
+            corridaAndando = false;
+            cancelAnimationFrame(loopId);
+            if (intervaloVisualLog) clearInterval(intervaloVisualLog);
+
+            conteudo_logs.innerHTML = "Aguardando início...";
+            if (top_timer) top_timer.style.display = 'none';
+            bgPos = 0;
+            updateFundo();
+
+            for (var i = 0; i < cavalos.length; i++) {
+                resetarCavalo(cavalos[i]);
+            }
+
+            mensagem.innerText = "Aguardando...";
+            mensagem.style.color = "#ffd700";
+        }
+
+        setup();
+    </script>
+</body>
+
+</html>
+<script src="../Scripts/soundTrack.js"></script>
